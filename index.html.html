@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<title>Simplia US — Simulador</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f3f4f6;font-size:13px;color:#111}
+input[type=number]{-moz-appearance:textfield;font-family:monospace}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+::-webkit-scrollbar{height:5px;width:5px}::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:3px}
+#hdr{background:#1A1F26;padding:10px 20px;display:flex;align-items:center;justify-content:space-between}
+#hdr h1{color:#fff;font-size:14px;font-weight:600;letter-spacing:1px}
+#hdr h1 span{color:#9ca3af;font-size:11px;margin-left:8px;font-weight:400}
+.hw{display:flex;align-items:center;gap:8px;color:#9ca3af;font-size:12px}
+#hz{width:44px;text-align:center;background:#374151;color:#fff;border:1px solid #4b5563;border-radius:4px;padding:3px 5px;font-size:13px;font-weight:600}
+#kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:#e5e7eb}
+.kpi{background:#fff;text-align:center;padding:9px 4px}
+.kl{font-size:10px;color:#6b7280;margin-bottom:2px}
+.kv{font-size:14px;font-weight:700;font-family:monospace}
+.pos{color:#15803d}.neg{color:#dc2626}
+#tabs{display:flex;background:#fff;border-bottom:2px solid #f0f0f0;padding-left:12px}
+.tab{padding:8px 14px;font-size:12px;cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;color:#6b7280;font-family:inherit}
+.tab.on{color:#0e5c5c;border-bottom-color:#0e5c5c;font-weight:600}
+#cnt{padding:10px}
+.pnl{display:none}.pnl.on{display:block}
+.card{background:#fff;border-radius:8px;border:1px solid #e5e7eb;padding:12px 14px;margin-bottom:10px}
+.ct{font-size:11px;font-weight:600;color:#374151;margin-bottom:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.tw{overflow-x:auto;border-radius:8px;border:1px solid #e5e7eb;background:#fff}
+table{border-collapse:collapse;font-size:11px;width:100%;min-width:max-content}
+th{background:#1A1F26;color:#fff;padding:5px 8px;text-align:right;white-space:nowrap;font-weight:500}
+th.L{text-align:left}th.stk{position:sticky;left:0;z-index:10}
+td{padding:4px 8px;border-bottom:1px solid #f3f4f6;text-align:right;font-family:monospace;white-space:nowrap}
+td.L{text-align:left;font-family:system-ui,sans-serif;position:sticky;left:0;background:#fff;z-index:5}
+td.B{font-weight:600}.gr{color:#15803d}.rd{color:#dc2626}
+tr.sp td{height:3px;padding:0;background:#f9fafb}
+.sh{font-weight:600;font-size:11px;padding:4px 7px;margin:8px 0 2px;background:#e8f5f5;color:#0e5c5c;border-radius:4px}
+.ri{display:flex;align-items:center;padding:3px 0;border-bottom:1px solid #f3f4f6;gap:8px}
+.ri label{font-size:12px;color:#4b5563;flex:1;min-width:0}
+.ni{width:72px;text-align:right;font-size:11px;font-family:monospace;color:#1d4ed8;background:#fefce8;border:1px solid #d1d5db;border-radius:4px;padding:2px 5px;flex-shrink:0}
+.sm{width:38px;text-align:center;font-size:11px;font-family:monospace;color:#1d4ed8;background:#fefce8;border:1px solid #e5e7eb;border-radius:3px;padding:1px}
+.sm.dim,.ij.dim{color:#9ca3af;background:#f9fafb}
+.ij{width:58px;text-align:right;font-size:11px;font-family:monospace;color:#1d4ed8;background:#fefce8;border:1px solid #e5e7eb;border-radius:3px;padding:2px 3px}
+.sg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+svg.chart{width:100%;overflow:visible}.chart-wrap{max-width:900px}.chart-wrap-full{max-width:1200px}
+</style>
+</head>
+<body>
+<div id="hdr">
+  <h1>SIMPLIA US <span>Simulador Financiero · Tampa FL</span></h1>
+  <div class="hw">Horizonte: <input id="hz" type="number" min="1" max="48" value="24"/> meses</div>
+</div>
+<div id="kpis">
+  <div class="kpi"><div class="kl">Revenue período</div><div class="kv" id="kRev">—</div></div>
+  <div class="kpi"><div class="kl">EBITDA período</div><div class="kv" id="kEb">—</div></div>
+  <div class="kpi"><div class="kl" id="kAccL">Cuentas M18</div><div class="kv pos" id="kAcc">—</div></div>
+  <div class="kpi"><div class="kl">Gross Margin</div><div class="kv" id="kGm">—</div></div>
+  <div class="kpi"><div class="kl">Peak capital riesgo</div><div class="kv neg" id="kRisk">—</div></div>
+  <div class="kpi"><div class="kl">BEP acumulado</div><div class="kv" id="kBep">—</div></div>
+</div>
+<div id="tabs">
+  <button class="tab on" data-p="sup">Supuestos</button>
+  <button class="tab" data-p="cap">Capital</button>
+  <button class="tab" data-p="cf">Cashflow</button>
+  <button class="tab" data-p="pnl">P&amp;L</button>
+  <button class="tab" data-p="dash">Dashboard</button>
+</div>
+<div id="cnt">
+  <div class="pnl" id="p-dash" style="display:none">
+    <div class="card" style="max-width:1100px"><div class="ct">Curva J — EBITDA Acumulado vs Revenue</div><div id="cJ"><svg class="chart" height="180"></svg></div></div>
+    <div class="g2">
+      <div class="card" style="max-width:520px"><div class="ct">Revenue vs EBITDA mensual</div><div id="cBar"><svg class="chart" height="160"></svg></div></div>
+      <div class="card" style="max-width:520px"><div class="ct">Cuentas por vertical</div><div id="cAcc"><svg class="chart" height="160"></svg></div></div>
+    </div>
+    <div class="tw"><table id="tDash"></table></div>
+  </div>
+  <div class="pnl" id="p-pnl" style="display:none"><div class="tw"><table id="tPnl"></table></div></div>
+  <div class="pnl" id="p-cf" style="display:none"><div class="tw"><table id="tCf"></table></div></div>
+  <div class="pnl" id="p-cap" style="display:none"><div class="tw"><table id="tCap"></table></div></div>
+  <div class="pnl" id="p-sup" style="display:block">
+    <div class="sg">
+      <div class="card" id="sL"></div>
+      <div class="card" id="sM"></div>
+      <div class="card" id="sR"></div>
+    </div>
+    <div class="card"><div class="sh" style="margin-top:0">Cuentas activas por mes</div><div style="overflow-x:auto"><table id="tAccI"></table></div></div>
+    <div class="card"><div class="sh" style="margin-top:0">Inyecciones de capital por mes ($)</div><div style="overflow-x:auto"><table id="tInjI"></table></div></div>
+
+    <!-- Mix subcontratistas -->
+    <div class="card">
+      <div class="sh" style="margin-top:0">Mix subcontratistas % (vertical &times; fase)</div>
+      <div style="overflow-x:auto;margin-top:8px"><table id="tMixI" style="width:auto"></table></div>
+    </div>
+
+    <!-- Desglose compensación GM -->
+    <div class="card" style="max-width:860px">
+      <div class="sh" style="margin-top:0">Desglose compensación GM &mdash; Burden W2 y neto en mano</div>
+      <table style="width:100%;font-size:11px;margin-top:8px;border-collapse:collapse">
+        <thead><tr style="background:#1A1F26">
+          <th style="color:#fff;text-align:left;padding:5px 8px">Concepto</th>
+          <th style="color:#fff;text-align:right;padding:5px 8px">%</th>
+          <th style="color:#fff;text-align:right;padding:5px 8px">$/mes</th>
+          <th style="color:#fff;text-align:right;padding:5px 8px">Quién paga</th>
+        </tr></thead>
+        <tbody id="tBurdenBody"></tbody>
+      </table>
+      <div style="margin-top:8px;padding:8px;background:#fef9ec;border-radius:4px;border-left:3px solid #f59e0b">
+        <div style="font-size:11px;font-weight:600;color:#92400e;margin-bottom:4px">&#9888; Workers Compensation</div>
+        <div id="wcNote" style="font-size:11px;color:#78350f;line-height:1.5"></div>
+      </div>
+      <div style="margin-top:8px;padding:8px;background:#f0fdf4;border-radius:4px;border-left:3px solid #16a34a">
+        <div style="font-size:11px;font-weight:600;color:#14532d;margin-bottom:4px">Resumen costo empleador &amp; neto GM</div>
+        <div id="burdenSummary"></div>
+      </div>
+    </div>
+
+
+  </div>
+</div>
+<script>
+const VT=['Office','Bank/Retail','Medical','Post-Constr'];
+const VC={Office:'#2E86AB','Bank/Retail':'#A23B72',Medical:'#0E8A4F','Post-Constr':'#F18F01'};
+const MM=48;
+const S={
+  horizon:24,
+  tickets:{Office:1800,'Bank/Retail':1500,Medical:2800,'Post-Constr':4500},
+  hours:{Office:60,'Bank/Retail':45,Medical:80,'Post-Constr':100},
+  accounts:{
+    Office:      [0,1,2,4,6,8,10,12,14,16,18,18,20,20,22,22,24,24,26,26,28,28,30,30,32,32,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34],
+    'Bank/Retail':[0,0,1,1,1,2,2,4,4,4,6,6,6,8,8,8,10,10,10,10,12,12,12,12,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14],
+    Medical:     [0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
+    'Post-Constr':[0,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],
+  },
+  mix:{Office:[1,.5,.35],'Bank/Retail':[1,.7,.5],Medical:[1,.3,.15],'Post-Constr':[1,1,.8]},
+  w2Wage:17,w2Burden:0.115,subPct:0.65,insumosPct:0.05,
+  setupFee:500,firstDiscount:0.10,
+  ownerSalary:8500,supervSalary:3200,supervStartM:10,
+  comSalary:3500,comStartM:5,legal:500,
+  mileRate:0.70,milesPerMonth:1000,
+  office:800,officeSubsidyMonths:12,
+  auto:1000,autoSubsidyMonths:4,
+  insurance:1200,software:300,marketing:500,otherAdmin:400,
+  llcEin:150,initialSupplies:500,
+  arDays:45,apDays:10,tasa:0.18,
+  healthPlan:1400,
+  injections:[15000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+};
+
+function calc(){
+  const N=Math.min(S.horizon,MM),ph=m=>m<=2?0:m<=8?1:2;
+  const rv=[],pl=[],cf=[],cp=[];
+  let cEB=0,cCF=0,cInj=0;
+  for(let m=0;m<N;
+m++){
+    let rt=0;
+    for(const v of VT){
+      const a=S.accounts[v][m]||0,p=m>0?(S.accounts[v][m-1]||0):0;
+      rt+=a*S.tickets[v]+Math.max(0,a-p)*(S.setupFee-a*S.tickets[v]*S.firstDiscount);
+    }
+    const rec=VT.reduce((s,v)=>s+(S.accounts[v][m]||0)*S.tickets[v],0);
+    const rvByV={};VT.forEach(v=>{const a=S.accounts[v][m]||0,p=m>0?(S.accounts[v][m-1]||0):0;rvByV[v]=a*S.tickets[v]+Math.max(0,a-p)*(S.setupFee-a*S.tickets[v]*S.firstDiscount);});
+    rv.push({total:rt,rec,ot:rt-rec,byV:rvByV});
+    let cdv=0;const cdvByV={};
+    const cdvDetByV={};
+    for(const v of VT){
+      const a=S.accounts[v][m]||0;if(!a){cdvByV[v]=0;cdvDetByV[v]={sub:0,w2:0,ins:0};continue;}
+      const ps=S.mix[v][ph(m)];
+      const sub=a*S.tickets[v]*ps*S.subPct;
+      const w2=a*S.hours[v]*(1-ps)*S.w2Wage*(1+S.w2Burden);
+      const ins=a*S.tickets[v]*S.insumosPct;
+      cdvByV[v]=sub+w2+ins; cdvDetByV[v]={sub,w2,ins};
+      cdv+=cdvByV[v];
+    }
+    const su=(m+1)>=S.supervStartM?S.supervSalary:0;
+    const co=S.comStartM>0&&(m+1)>=S.comStartM?S.comSalary:0;
+    const oC=(m+1)<=S.officeSubsidyMonths?-S.office:0;
+    const aC=(m+1)<=S.autoSubsidyMonths?-S.auto:0;
+    const miles=S.mileRate*S.milesPerMonth;
+    const sgaDet={owner:S.ownerSalary,supv:su,com:co,legal:S.legal,miles,offG:S.office,offC:oC,autoG:S.auto,autoC:aC,soft:S.software,mktg:S.marketing,other:S.otherAdmin};
+    const sga=Object.values(sgaDet).reduce((s,v)=>s+v,0);
+    const otDet={llc:m===0?S.llcEin:0,ins:m===0?S.insurance:0,sup:m===1?S.initialSupplies:0};
+    const ot=(m===0?S.llcEin+S.insurance:0)+(m===1?S.initialSupplies:0);
+    const gp=rt-cdv,eb=gp-sga-ot;
+    cEB+=eb;
+    pl.push({rev:rt,cdv,cdvByV,cdvDetByV,gp,gpP:rt>0?gp/rt:0,sga,sgaDet,ot,otDet,eb,ebP:rt>0?eb/rt:0,cEB});
+    const pr=m>0?rv[m-1].total:0;
+    const net=(rt*(1-S.arDays/30)+pr*(S.arDays/30))-cdv*0.7*(1-S.apDays/30)-cdv*0.3-sga-ot+(S.injections[m]||0);
+    cCF+=net;
+    cf.push({net,cCF,inj:S.injections[m]||0,ar:rt*S.arDays/30,ap:cdv*S.apDays/30});
+    cInj+=S.injections[m]||0;
+    const lu=Math.max(0,-cCF),tr=cInj+lu,er=tr*S.tasa/12;
+    cp.push({cInj,lu,tr,er,cov:er>0?eb/er:0});
+  }
+  return{rv,pl,cf,cp,N};
+}
+
+const fd=v=>{const a=Math.abs(Math.round(v));const s=a>=1000?a.toLocaleString('en-US'):a+'';return v<0?'($'+s+')':'$'+s;};
+const fp=v=>(v*100).toFixed(1)+'%';
+const fx=v=>v.toFixed(1)+'x';
+
+// SVG charts
+function svgLine(id,series,labels,h,opts){opts=opts||{};
+  const el=document.getElementById(id);
+  if(!el)return;
+  const W=Math.min(Math.max(300,(el.parentElement.clientWidth||700)-28),id==="cJ"?1060:480);
+  const pad={t:10,r:10,b:24,l:52};
+  const cw=W-pad.l-pad.r,ch=h-pad.t-pad.b;
+  const allV=series.flatMap(s=>s.data);
+  const mn=Math.min(0,...allV),mx=Math.max(...allV,1);
+  const ry=v=>(1-(v-mn)/(mx-mn||1))*ch+pad.t;
+  const N=labels.length,rx=i=>i*(cw/(N-1||1))+pad.l;
+  let out=`<svg class="chart" width="${W}" height="${h}">`;
+  // grid lines
+  const steps=4;
+  for(let i=0;i<=steps;i++){
+    const val=mn+(mx-mn)*i/steps;
+    const y=ry(val);
+    out+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="#f0f0f0" stroke-width="1"/>`;
+    const yTxt=opts.yFmt?opts.yFmt(val):(val>=0?'$'+(val/1000).toFixed(0)+'k':'($'+(Math.abs(val)/1000).toFixed(0)+'k)');
+    out+=`<text x="${pad.l-4}" y="${y+4}" text-anchor="end" font-size="9" fill="#9ca3af">${yTxt}</text>`;
+  }
+  // zero line
+  if(mn<0&&mx>0){const y=ry(0);out+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4,2"/>`;}
+  // x labels
+  labels.forEach((l,i)=>{if(i%(Math.ceil(N/12))===0||i===N-1)out+=`<text x="${rx(i)}" y="${h-4}" text-anchor="middle" font-size="9" fill="#9ca3af">${l}</text>`;});
+  // lines
+  series.forEach(s=>{
+    const pts=s.data.map((v,i)=>`${rx(i)},${ry(v)}`).join(' ');
+    out+=`<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${s.width||2}" stroke-linejoin="round"/>`;
+    if(s.fill){
+      const area=`${rx(0)},${ry(0)} ${s.data.map((v,i)=>`${rx(i)},${ry(v)}`).join(' ')} ${rx(s.data.length-1)},${ry(0)}`;
+      out+=`<polygon points="${area}" fill="${s.color}" opacity="0.12"/>`;
+    }
+  });
+  // legend
+  let lx=pad.l;
+  series.forEach(s=>{
+    out+=`<rect x="${lx}" y="2" width="18" height="8" rx="2" fill="${s.color}" opacity="0.8"/><text x="${lx+21}" y="10" font-size="9" fill="#374151">${s.label}</text>`;
+    lx+=s.label.length*6+30;
+  });
+  out+='</svg>';
+  el.innerHTML=out;
+}
+
+function svgBar(id,series,labels,h){
+  const el=document.getElementById(id);
+  if(!el)return;
+  const W=Math.min(Math.max(300,(el.parentElement.clientWidth||700)-28),480);
+  const pad={t:14,r:10,b:24,l:48};
+  const cw=W-pad.l-pad.r,ch=h-pad.t-pad.b;
+  const allV=series.flatMap(s=>s.data);
+  const mn=Math.min(0,...allV),mx=Math.max(...allV,1);
+  const ry=v=>(1-(v-mn)/(mx-mn||1))*ch+pad.t;
+  const N=labels.length,ns=series.length,bw=Math.max(2,(cw/N)*0.8/ns),gap=cw/N;
+  let out=`<svg class="chart" width="${W}" height="${h}">`;
+  const steps=4;
+  for(let i=0;i<=steps;i++){
+    const val=mn+(mx-mn)*i/steps;
+    const y=ry(val);
+    out+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="#f0f0f0" stroke-width="1"/>`;
+    out+=`<text x="${pad.l-4}" y="${y+4}" text-anchor="end" font-size="9" fill="#9ca3af">${val>=0?'$'+(val/1000).toFixed(0)+'k':'($'+(Math.abs(val)/1000).toFixed(0)+'k)'}</text>`;
+  }
+  if(mn<0&&mx>0){const y=ry(0);out+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4,2"/>`;}
+  labels.forEach((l,i)=>{if(i%(Math.ceil(N/12))===0||i===N-1)out+=`<text x="${pad.l+i*gap+gap/2}" y="${h-4}" text-anchor="middle" font-size="9" fill="#9ca3af">${l}</text>`;});
+  series.forEach((s,si)=>{
+    s.data.forEach((v,i)=>{
+      const x=pad.l+i*gap+(si*bw)+(gap-ns*bw)/2;
+      const y0=ry(0),y1=ry(v),barH=Math.abs(y1-y0);
+      out+=`<rect x="${x}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.max(barH,1)}" fill="${s.color}"/>`;
+    });
+  });
+    // hover rects on bars
+  series.forEach((s,si)=>{
+    s.data.forEach((v,i)=>{
+      const x=pad.l+i*gap+(si*bw)+(gap-ns*bw)/2;
+      const y0=ry(0),y1=ry(v),bH=Math.abs(y1-y0);
+      const tipTxt=encodeURIComponent(s.label+'|||'+fd(v)+'|||'+labels[i]);
+      out+=`<rect x="${x}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.max(bH,1)}" fill="transparent" style="cursor:crosshair" onmouseenter="showTipE(event,'${tipTxt}')" onmouseleave="hideTip()"/>`;
+    });
+  });
+  let lx=pad.l;
+  series.forEach(s=>{out+=`<rect x="${lx}" y="2" width="18" height="8" rx="2" fill="${s.color}"/><text x="${lx+21}" y="10" font-size="9" fill="#374151">${s.label}</text>`;lx+=s.label.length*6+30;});
+  out+='</svg>';
+  el.innerHTML=out;
+}
+
+function toggleGroup(gid){
+  const btn=document.getElementById('btn-'+gid);
+  const opening=btn?btn.textContent==='▶':false;
+  const cls='g-'+gid;
+  document.querySelectorAll('.'+cls).forEach(r=>{
+    const gc=Array.from(r.classList).filter(c=>c.startsWith('g-'));
+    // direct child: gid is the last (deepest) g- class on this row
+    if(gc[gc.length-1]===cls){
+      r.style.display=opening?'':'none';
+    } else if(!opening){
+      // collapsing: hide grandchildren too
+      r.style.display='none';
+    }
+  });
+  if(btn)btn.textContent=opening?'▼':'▶';
+  // collapsing: reset nested expand buttons to ▶
+  if(!opening){
+    document.querySelectorAll('.'+cls).forEach(r=>{
+      const gc=Array.from(r.classList).filter(c=>c.startsWith('g-'));
+      if(gc.length>1){
+        gc.filter(c=>c!==cls).forEach(cc=>{
+          const b=document.getElementById('btn-'+cc.slice(2));
+          if(b)b.textContent='▶';
+        });
+      }
+    });
+  }
+}
+function mkTbl(id,rows,N){
+  const ms=Array.from({length:N},(_,i)=>i);
+  let h='<thead><tr><th class="L stk" style="min-width:155px">Línea</th>';
+  ms.forEach(m=>h+=`<th style="min-width:68px">M${m+1}</th>`);
+  h+='<th style="min-width:75px">TOTAL</th></tr></thead><tbody>';
+  let gCnt=0;
+  rows.forEach(r=>{
+    if(!r){h+='<tr class="sp"><td colspan="'+(N+2)+'"></td></tr>';return;}
+    const bg=r.bg||'';
+    if(r.children){
+      gCnt++;const gid='g'+gCnt;
+      h+=`<tr style="cursor:pointer;background:${bg||'#fff'}" onclick="toggleGroup('${gid}')"><td class="L B" style="background:${bg||'#fff'}"><span id="btn-${gid}" style="font-size:9px;margin-right:5px;color:#0e5c5c">▶</span>${r.l}</td>`;
+      r.v.forEach(v=>{h+=`<td class="${v<0?'rd':r.g?'gr':''} B" style="background:${bg}">${r.p?fp(v):r.x?fx(v):fd(v)}</td>`;});
+      const tc=r.nt?'':r.t<0?'rd':r.g?'gr':'';
+      h+=`<td class="${tc} B" style="background:${bg}">${r.nt?'':r.p?fp(r.t):r.x?fx(r.t):fd(r.t)}</td></tr>`;
+      r.children.forEach(c=>{
+        const cbg=c.bg||'#fafff9';
+        if(c.children){
+          gCnt++;const cgid='g'+gCnt;
+          h+=`<tr class="g-${gid}" style="display:none;cursor:pointer;background:${cbg}" onclick="event.stopPropagation();toggleGroup('${cgid}')"><td class="L" style="background:${cbg};padding-left:22px;font-size:11px;color:#333"><span id="btn-${cgid}" style="font-size:9px;margin-right:4px;color:#0e5c5c">▶</span>${c.l}</td>`;
+          c.v.forEach(v=>{h+=`<td class="${v<0?'rd':c.g?'gr':''}" style="background:${cbg};font-size:11px">${c.p?fp(v):c.x?fx(v):fd(v)}</td>`;});
+          const ct2=c.nt?'':c.t<0?'rd':c.g?'gr':'';
+          h+=`<td class="${ct2}" style="background:${cbg};font-size:11px">${c.nt?'':c.p?fp(c.t):c.x?fx(c.t):fd(c.t)}</td></tr>`;
+          c.children.forEach(gc=>{
+            const gcbg='#f0fdf9';
+            h+=`<tr class="g-${gid} g-${cgid}" style="display:none"><td class="L" style="background:${gcbg};padding-left:36px;font-size:10px;color:#666">${gc.l}</td>`;
+            gc.v.forEach(v=>{h+=`<td class="${v<0?'rd':gc.g?'gr':''}" style="background:${gcbg};font-size:10px">${gc.p?fp(v):gc.x?fx(v):fd(v)}</td>`;});
+            const gct=gc.nt?'':gc.t<0?'rd':gc.g?'gr':'';
+            h+=`<td class="${gct}" style="background:${gcbg};font-size:10px">${gc.nt?'':gc.p?fp(gc.t):gc.x?fx(gc.t):fd(gc.t)}</td></tr>`;
+          });
+        } else {
+          h+=`<tr class="g-${gid}" style="display:none"><td class="L" style="background:${cbg};padding-left:22px;font-size:11px;color:#555">${c.l}</td>`;
+          c.v.forEach(v=>{h+=`<td class="${v<0?'rd':c.g?'gr':''}" style="background:${cbg};font-size:11px">${c.p?fp(v):c.x?fx(v):fd(v)}</td>`;});
+          const ct=c.nt?'':c.t<0?'rd':c.g?'gr':'';
+          h+=`<td class="${ct}" style="background:${cbg};font-size:11px">${c.nt?'':c.p?fp(c.t):c.x?fx(c.t):fd(c.t)}</td></tr>`;
+        }
+      });
+    } else {
+      h+=`<tr><td class="L${r.b?' B':''}" style="background:${bg||'#fff'}">${r.l}</td>`;
+      r.v.forEach(v=>{h+=`<td class="${v<0?'rd':r.g?'gr':''}" style="background:${bg}">${r.p?fp(v):r.x?fx(v):fd(v)}</td>`;});
+      const tc=r.nt?'':r.t<0?'rd':r.g?'gr':'';
+      h+=`<td class="${tc} B" style="background:${bg}">${r.nt?'':r.p?fp(r.t):r.x?fx(r.t):fd(r.t)}</td></tr>`;
+    }
+  });
+  h+='</tbody>';
+  document.getElementById(id).innerHTML=h;
+}
+
+function refresh(){
+  const d=calc();
+  const {rv,pl,cf,cp,N}=d;
+  const ms=Array.from({length:N},(_,i)=>i);
+  const lb=ms.map(m=>'M'+(m+1));
+  const tR=pl.reduce((s,p)=>s+p.rev,0),tE=pl.reduce((s,p)=>s+p.eb,0),tG=pl.reduce((s,p)=>s+p.gp,0);
+  const lA=N>0?VT.reduce((s,v)=>s+(S.accounts[v][N-1]||0),0):0;
+  const pk=cp.length?Math.max(...cp.map(c=>c.tr)):0;
+  const bp=pl.findIndex(p=>p.cEB>=0);
+
+  document.getElementById('kRev').textContent=fd(tR);document.getElementById('kRev').className='kv '+(tR>=0?'pos':'neg');
+  document.getElementById('kEb').textContent=fd(tE);document.getElementById('kEb').className='kv '+(tE>=0?'pos':'neg');
+  document.getElementById('kAccL').textContent='Cuentas M'+N;
+  document.getElementById('kAcc').textContent=lA;
+  document.getElementById('kGm').textContent=fp(tR>0?tG/tR:0);document.getElementById('kGm').className='kv '+(tG>=0?'pos':'neg');
+  document.getElementById('kRisk').textContent=fd(pk);
+  document.getElementById('kBep').textContent=bp>=0?'M'+(bp+1):'N/A';document.getElementById('kBep').className='kv '+(bp>=0?'pos':'neg');
+
+  // Charts
+  svgLine('cJ',[
+    {label:'Revenue',data:ms.map(m=>Math.round(rv[m].total)),color:'#2E86AB',fill:true},
+    {label:'EBITDA Acum.',data:ms.map(m=>Math.round(pl[m].cEB)),color:'#0E5C5C',width:2.5,fill:false},
+  ],lb,180);
+  svgBar('cBar',[
+    {label:'Revenue',data:ms.map(m=>Math.round(rv[m].total)),color:'#2E86AB'},
+    {label:'EBITDA',data:ms.map(m=>Math.round(pl[m].eb)),color:'#A23B72'},
+  ],lb,160);
+  svgLine('cAcc',VT.map(v=>({label:v,data:ms.map(m=>S.accounts[v][m]||0),color:VC[v]})),lb,160,{yFmt:v=>Math.round(v)});
+
+  // Dashboard table
+  let h='<thead><tr style="background:#1A1F26"><th class="L">Mes</th><th>Revenue</th><th>Gross Profit</th><th>EBITDA</th><th>EBITDA Acum.</th><th>Cuentas</th><th>Flujo Neto</th></tr></thead><tbody>';
+  ms.forEach(m=>{
+    const ac=VT.reduce((s,v)=>s+(S.accounts[v][m]||0),0);
+    h+=`<tr style="background:${m%2?'#f9fafb':'#fff'}"><td class="L B"  style="background:${m%2?'#f9fafb':'#fff'}">M${m+1}</td><td>${fd(pl[m].rev)}</td><td class="${pl[m].gp<0?'rd':'gr'}">${fd(pl[m].gp)}</td><td class="${pl[m].eb<0?'rd':'gr'} B">${fd(pl[m].eb)}</td><td class="${pl[m].cEB<0?'rd':'gr'}">${fd(pl[m].cEB)}</td><td>${ac}</td><td class="${cf[m].net<0?'rd':'gr'}">${fd(cf[m].net)}</td></tr>`;
+  });
+  const tdEl=document.getElementById('tDash');if(tdEl)tdEl.innerHTML=h+'</tbody>';
+
+  const sr=(l,v,o={})=>({l,v,t:o.peak?Math.max(...v.filter(x=>x!==null&&!isNaN(x))):o.last?(v[v.length-1]||0):v.reduce((s,x)=>s+x,0),...o});
+  const sgaLabels=[['Owner/GM',ms.map(m=>-pl[m].sgaDet.owner)],['Supervisor',ms.map(m=>-pl[m].sgaDet.supv)],['Comercial',ms.map(m=>-pl[m].sgaDet.com)],['Abogado+Contador',ms.map(m=>-pl[m].sgaDet.legal)],['Millas',ms.map(m=>-pl[m].sgaDet.miles)],['Oficina (bruto)',ms.map(m=>-pl[m].sgaDet.offG)],['Condonación oficina',ms.map(m=>-pl[m].sgaDet.offC)],['Auto (bruto)',ms.map(m=>-pl[m].sgaDet.autoG)],['Subsidiado auto',ms.map(m=>-pl[m].sgaDet.autoC)],['Software/CRM',ms.map(m=>-pl[m].sgaDet.soft)],['Marketing',ms.map(m=>-pl[m].sgaDet.mktg)],['Otros admin',ms.map(m=>-pl[m].sgaDet.other)]];
+  mkTbl('tPnl',[
+    {l:'Revenue Total',v:ms.map(m=>pl[m].rev),t:ms.reduce((s,m)=>s+pl[m].rev,0),b:true,g:true,bg:'#f0fdf4',children:[
+      sr('Recurrente',ms.map(m=>rv[m].rec),{g:true}),
+      sr('One-time / Setup',ms.map(m=>rv[m].ot),{g:true}),
+      ...VT.map(v=>sr(v,ms.map(m=>rv[m].byV[v]||0),{g:true})),
+    ]},
+    null,
+    {l:'COR',v:ms.map(m=>-pl[m].cdv),t:-ms.reduce((s,m)=>s+pl[m].cdv,0),children:[
+      ...VT.map(v=>({...sr(v,ms.map(m=>-(pl[m].cdvByV[v]||0))),children:[sr("Subcontratistas",ms.map(m=>-(pl[m].cdvDetByV[v]?.sub||0))),sr("Mano obra W2",ms.map(m=>-(pl[m].cdvDetByV[v]?.w2||0))),sr("Insumos",ms.map(m=>-(pl[m].cdvDetByV[v]?.ins||0))),]})),
+    ]},
+    null,
+    sr('GROSS PROFIT',ms.map(m=>pl[m].gp),{b:true,g:true,bg:'#ecfdf5'}),
+    sr('  Gross Margin %',ms.map(m=>pl[m].gpP),{p:true,nt:true}),
+    null,
+    {l:'SG&A neto',v:ms.map(m=>-pl[m].sga),t:-ms.reduce((s,m)=>s+pl[m].sga,0),children:
+      sgaLabels.map(([l,v])=>sr(l,v))
+    },
+    {l:'One-Time',v:ms.map(m=>-pl[m].ot),t:-ms.reduce((s,m)=>s+pl[m].ot,0),children:[
+      sr('LLC + EIN',ms.map(m=>-pl[m].otDet.llc)),
+      sr('Seguros GL+Bond',ms.map(m=>-pl[m].otDet.ins)),
+      sr('Insumos iniciales',ms.map(m=>-pl[m].otDet.sup)),
+    ]},
+    null,
+    sr('EBITDA',ms.map(m=>pl[m].eb),{b:true,g:true,bg:'#f0fdf4'}),
+    sr('  EBITDA %',ms.map(m=>pl[m].ebP),{p:true,nt:true}),
+    sr('EBITDA Acumulado',ms.map(m=>pl[m].cEB),{last:true,g:true}),
+  ],N);
+  mkTbl('tCf',[
+    sr('Inyecciones capital',ms.map(m=>cf[m].inj),{g:true}),
+    sr('FLUJO NETO',ms.map(m=>cf[m].net),{b:true,g:true,bg:'#ecfdf5'}),
+    sr('FLUJO ACUMULADO',ms.map(m=>cf[m].cCF),{last:true,g:true}),
+    null,
+    sr('Cuentas por cobrar (AR)',ms.map(m=>cf[m].ar),{last:true}),
+    sr('Cuentas por pagar (AP)',ms.map(m=>-cf[m].ap),{last:true}),
+    sr('Capital de trabajo (WC)',ms.map(m=>cf[m].ar-cf[m].ap),{last:true,g:true}),
+  ],N);
+  mkTbl('tCap',[
+    sr('Capital inyectado acum.',ms.map(m=>cp[m].cInj),{last:true}),
+    sr('Línea operativa usada',ms.map(m=>cp[m].lu),{peak:true}),
+    sr('Total capital en riesgo',ms.map(m=>cp[m].tr),{b:true,bg:'#fef2f2',peak:true}),
+    null,
+    sr('Retorno esperado mensual',ms.map(m=>cp[m].er)),
+    sr('EBITDA',ms.map(m=>pl[m].eb),{g:true}),
+    sr('EBITDA Acumulado',ms.map(m=>pl[m].cEB),{last:true,g:true}),
+    null,
+    {l:'Cobertura (x)',v:ms.map(m=>cp[m].cov),t:N>0?cp[N-1].cov:0,x:true,nt:true},
+  ],N);
+
+  document.querySelectorAll('.sm').forEach(el=>{el.className='sm'+(+el.dataset.m>=N?' dim':'');});
+  setTimeout(updateBurden,0);
+  document.querySelectorAll('.ij').forEach(el=>{el.className='ij'+(+el.dataset.i>=N?' dim':'');});
+}
+
+
+function updateBurden(){
+  const gm=S.ownerSalary||0;
+  const items=[
+    {l:'Social Security (employer)',  pct:6.2,  who:'Empresa'},
+    {l:'Medicare (employer)',         pct:1.45, who:'Empresa'},
+    {l:'FUTA (federal unemploy.)',    pct:0.6,  who:'Empresa'},
+    {l:'SUTA (Florida state unemploy.)',pct:2.7,who:'Empresa'},
+    {l:'— — —',                       pct:null, who:''},
+    {l:'Social Security (employee)',  pct:6.2,  who:'Empleado'},
+    {l:'Medicare (employee)',         pct:1.45, who:'Empleado'},
+    {l:'Federal income tax (est.)',   pct:22,   who:'Empleado'},
+  ];
+  const fd2=v=>'$'+Math.round(v).toLocaleString('en-US');
+  let rows='',empBurden=0;
+  items.forEach(it=>{
+    if(it.pct===null){rows+=`<tr><td colspan="4" style="padding:2px 8px;color:#ccc;font-size:10px;border-bottom:1px solid #f3f4f6">─ descuentos del empleado (referencia) ─</td></tr>`;return;}
+    const d=gm*it.pct/100;
+    const isEmp=it.who==='Empresa';
+    if(isEmp)empBurden+=d;
+    rows+=`<tr style="border-bottom:1px solid #f3f4f6">
+      <td style="padding:4px 8px;color:#374151">${it.l}</td>
+      <td style="padding:4px 8px;text-align:right;font-family:monospace;color:#6b7280">${it.pct.toFixed(2)}%</td>
+      <td style="padding:4px 8px;text-align:right;font-family:monospace;font-weight:${isEmp?600:400};color:${isEmp?'#dc2626':'#6b7280'}">${fd2(d)}</td>
+      <td style="padding:4px 8px;text-align:right;font-size:10px;color:${isEmp?'#dc2626':'#9ca3af'}">${it.who}</td>
+    </tr>`;
+  });
+  const tb=document.getElementById('tBurdenBody');
+  if(tb)tb.innerHTML=rows;
+  const totalBurden=empBurden;
+  const totalCost=gm+totalBurden;
+  const wcPct=S.wcRate||0.024;
+  const wcAmt=gm*wcPct;
+  const wc=document.getElementById('wcNote');
+  if(wc)wc.innerHTML=`Rate actual en Supuestos: <b>${(wcPct*100).toFixed(1)}%</b> sobre nómina W2.<br>Para el GM (${fd2(gm)}/mes): <b style="color:#dc2626">${fd2(wcAmt)}/mes</b> adicionales.<br><span style="color:#92400e">Aplica cuando hay >4 empleados W2. Varía por industry code (janitorial = ~2.4%).</span>`;
+  const hp=S.healthPlan||0;
+  const ssTax=gm*0.062, medTax=gm*0.0145, fitTax=gm*0.22;
+  const netGM=gm-fitTax-ssTax-medTax-hp;
+  // Update inline neto and cost displays in Supuestos
+  const ssTax2=gm*0.062,medTax2=gm*0.0145,fitTax2=gm*0.22;
+  const netGM2=gm-fitTax2-ssTax2-medTax2-(S.healthPlan||0);
+  const gnEl=document.getElementById('gmNeto');
+  if(gnEl)gnEl.textContent='neto ~'+fd2(netGM2)+'/mes';
+  const gmTotal=gm*(1+(S.w2Burden||0.115)+(S.wcRate||0.024));
+  const supvTotal=S.supervSalary*(1+(S.w2Burden||0.115)+(S.wcRate||0.024));
+  const comTotal=S.comSalary*(1+(S.w2Burden||0.115)+(S.wcRate||0.024));
+  const el1=document.getElementById('gmCostEmp');if(el1)el1.textContent=fd2(gmTotal)+'/mes';
+  const el2=document.getElementById('supvCostEmp');if(el2)el2.textContent=fd2(supvTotal)+'/mes';
+  const el3=document.getElementById('comCostEmp');if(el3)el3.textContent=fd2(comTotal)+'/mes';
+  const el4=document.getElementById('totalW2Cost');if(el4)el4.textContent=fd2(gmTotal+supvTotal+comTotal)+'/mes';
+  const bs=document.getElementById('burdenSummary');
+  if(bs)bs.innerHTML=
+    `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px">
+
+      <!-- Costo empresa -->
+      <div style="background:#fef2f2;border-radius:6px;padding:12px;border:1px solid #fecaca">
+        <div style="font-size:11px;font-weight:700;color:#991b1b;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Costo para la empresa</div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #fecaca;font-size:12px"><span style="color:#4b5563">Sueldo bruto</span><span style="font-family:monospace;font-weight:600">${fd2(gm)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #fecaca;font-size:12px"><span style="color:#4b5563">+ Social Security (6.2%)</span><span style="font-family:monospace;color:#dc2626">+${fd2(gm*0.062)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #fecaca;font-size:12px"><span style="color:#4b5563">+ Medicare (1.45%)</span><span style="font-family:monospace;color:#dc2626">+${fd2(gm*0.0145)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #fecaca;font-size:12px"><span style="color:#4b5563">+ FUTA (0.6%)</span><span style="font-family:monospace;color:#dc2626">+${fd2(gm*0.006)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #fecaca;font-size:12px"><span style="color:#4b5563">+ SUTA Florida (2.7%)</span><span style="font-family:monospace;color:#dc2626">+${fd2(gm*0.027)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #fecaca;font-size:12px"><span style="color:#4b5563">+ Workers Comp (${(wcPct*100).toFixed(1)}%)</span><span style="font-family:monospace;color:#dc2626">+${fd2(wcAmt)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;margin-top:2px;font-size:13px;font-weight:700"><span style="color:#991b1b">Total costo empresa</span><span style="font-family:monospace;color:#991b1b">${fd2(gm*(1+(S.w2Burden||0.115)+(wcPct||0.024)))}/mes</span></div>
+      </div>
+
+      <!-- Neto GM -->
+      <div style="background:#f0fdf4;border-radius:6px;padding:12px;border:1px solid #bbf7d0">
+        <div style="font-size:11px;font-weight:700;color:#14532d;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Neto en mano del GM</div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #bbf7d0;font-size:12px"><span style="color:#4b5563">Sueldo bruto</span><span style="font-family:monospace;font-weight:600">${fd2(gm)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #bbf7d0;font-size:12px"><span style="color:#4b5563">− Fed. income tax (~22%)</span><span style="font-family:monospace;color:#dc2626">−${fd2(fitTax)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #bbf7d0;font-size:12px"><span style="color:#4b5563">− Social Security (6.2%)</span><span style="font-family:monospace;color:#dc2626">−${fd2(ssTax)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #bbf7d0;font-size:12px"><span style="color:#4b5563">− Medicare (1.45%)</span><span style="font-family:monospace;color:#dc2626">−${fd2(medTax)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #bbf7d0;font-size:12px"><span style="color:#4b5563">− Plan de salud Silver</span><span style="font-family:monospace;color:#dc2626">−${fd2(hp)}</span></div>
+        <div style="height:20px"></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;margin-top:2px;font-size:13px;font-weight:700"><span style="color:#14532d">Neto estimado</span><span style="font-family:monospace;color:#15803d">${fd2(netGM)}/mes</span></div>
+      </div>
+
+    </div>
+    <div style="margin-top:8px;font-size:10px;color:#94a3b8;line-height:1.6;padding:0 2px">
+      * Fed. income tax estimado al 22% (tramo marginal ~$96k/año) &nbsp;·&nbsp;
+      * SS y Medicare son fijos por ley (FICA) &nbsp;·&nbsp;
+      * Plan Silver familiar FL ~$1,200–$1,600/mes &nbsp;·&nbsp;
+      * No incluye 401k ni deducciones voluntarias
+    </div>`;
+}
+
+function buildSup(){
+  const sh=t=>`<div class="sh" style="margin-top:4px">${t}</div>`;
+  const ri=(l,k,st,pc)=>{
+    const v=pc?(S[k]*100).toFixed(1):S[k];
+    return `<div class="ri"><label>${l}</label><input class="ni" type="number" step="${st||1}" data-k="${k}"${pc?' data-pc="1"':''} value="${v}"/></div>`;
+  };
+  const vri=(grp,v,st)=>`<div class="ri"><label>${v}</label><input class="ni" type="number" step="${st||1}" data-grp="${grp}" data-v="${v}" value="${S[grp][v]}"/></div>`;
+  document.getElementById('sL').innerHTML=
+    sh('Tickets mensuales ($/mes)')+VT.map(v=>vri('tickets',v,100)).join('')+
+    sh('Horas de servicio/mes')+VT.map(v=>vri('hours',v,5)).join('')+
+    sh('Pricing')+
+    ri('Setup fee por cuenta ($)','setupFee',50)+
+    ri('Descuento 1er mes %','firstDiscount',1,1);
+  document.getElementById('sM').innerHTML=
+    sh('Costos directos')+
+    ri('Salario W2 ($/hora)','w2Wage',0.5)+
+    ri('Burden W2 %','w2Burden',0.5,1)+
+    ri('% Subcontratistas sobre COR','subPct',1,1)+
+    ri('Insumos % del revenue','insumosPct',0.5,1)+
+    sh('Working capital')+
+    ri('Días cobranza clientes','arDays')+
+    ri('Días pago subcontratistas','apDays')+
+    sh('Capital Simplia')+
+    ri('Tasa retorno % anual','tasa',1,1)+
+    sh('One-time')+
+    ri('LLC+EIN (M1)','llcEin')+
+    ri('Seguros GL+Bond (M1)','insurance',50)+
+    ri('Insumos iniciales (M2)','initialSupplies',50);
+  document.getElementById('sR').innerHTML=
+    sh('Gastos fijos mensuales')+
+    '<div class="ri"><label>Owner/GM ($/mes)</label><div style="display:flex;align-items:center;gap:8px">'+
+    '<input class="ni" type="number" step="100" data-k="ownerSalary" value="'+S.ownerSalary+'"/>'+
+    '<span id="gmNeto" style="font-size:11px;color:#94a3b8;font-family:monospace;white-space:nowrap;min-width:90px;text-align:right"></span>'+
+    '</div></div>'+
+    ri('Supervisor ($/mes)','supervSalary',100)+
+    ri('→ Mes inicio supervisor','supervStartM')+
+    ri('Comercial ($/mes)','comSalary',100)+
+    ri('→ Mes inicio comercial (0=no)','comStartM')+
+    ri('Abogado+Contador ($/mes)','legal',50)+
+    ri('Rate millas ($/milla)','mileRate',0.05)+
+    ri('Millas estimadas/mes','milesPerMonth',100)+
+    ri('Oficina + sala ($/mes)','office',50)+
+    ri('→ Meses condonados por GM','officeSubsidyMonths')+
+    ri('Alquiler auto GM ($/mes)','auto',50)+
+    ri('→ Meses subsidiados por GM','autoSubsidyMonths')+
+    ri('Software/CRM ($/mes)','software',50)+
+    ri('Marketing digital ($/mes)','marketing',50)+
+    ri('Otros admin ($/mes)','otherAdmin',50)+
+    '<div style="margin-top:8px;padding:6px 8px;background:#f1f5f9;border-radius:4px"><div style="font-size:10px;color:#64748b;font-weight:600;margin-bottom:4px">Costo real empresa (calculado)</div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:11px;color:#475569;padding:2px 0"><span>GM bruto + burden + WC</span><span id="gmCostEmp" style="font-family:monospace;color:#dc2626;font-weight:600"></span></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:11px;color:#475569;padding:2px 0"><span>Supervisor (cuando activo)</span><span id="supvCostEmp" style="font-family:monospace;color:#dc2626;font-weight:600"></span></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:11px;color:#475569;padding:2px 0"><span>Comercial (cuando activo)</span><span id="comCostEmp" style="font-family:monospace;color:#dc2626;font-weight:600"></span></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:11px;color:#14532d;font-weight:600;border-top:1px solid #cbd5e1;margin-top:4px;padding-top:4px"><span>Total W2 fijos empresa</span><span id="totalW2Cost" style="font-family:monospace"></span></div>'+
+    '</div>'+
+    '<div style="margin-top:10px;padding:6px 8px;background:#f1f5f9;border-radius:4px;border-left:3px solid #94a3b8"><div style="font-size:10px;color:#64748b;margin-bottom:4px">Plan de salud GM (descuento de su neto)</div></div>'+
+    ri('Plan de salud familiar Silver ($/mes)','healthPlan',50);
+
+  let aH='<thead><tr><th class="L" style="position:sticky;left:0;min-width:88px;z-index:10">Vertical</th>';
+  for(let m=0;m<MM;m++)aH+=`<th style="min-width:42px">M${m+1}</th>`;
+  aH+='</tr></thead><tbody>';
+  VT.forEach(v=>{
+    aH+=`<tr><td class="L B" style="background:#fff">${v}</td>`;
+    for(let m=0;m<MM;m++){
+      const dim=m>=S.horizon;
+      aH+=`<td style="padding:2px"><input class="sm${dim?' dim':''}" type="number" min="0" data-acc="${v}" data-m="${m}" value="${S.accounts[v][m]||0}"/></td>`;
+    }
+    aH+='</tr>';
+  });
+  const _acc=document.getElementById('tAccI');if(_acc)_acc.innerHTML=aH+'</tbody>';
+
+  let mH='<thead><tr><th class="L" style="min-width:90px">Vertical</th><th>F0 M1-3</th><th>F1 M4-9</th><th>F2 M10+</th></tr></thead><tbody>';
+  VT.forEach(v=>{
+    mH+=`<tr><td class="L B" style="background:#fff">${v}</td>`;
+    [0,1,2].forEach(ph=>mH+=`<td><input class="ni" style="width:62px" type="number" min="0" max="100" step="5" data-mx="${v}" data-ph="${ph}" value="${(S.mix[v][ph]*100).toFixed(0)}"/><span style="font-size:11px;color:#9ca3af;margin-left:2px">%</span></td>`);
+    mH+='</tr>';
+  });
+  document.getElementById('tMixI').innerHTML=mH+'</tbody>';
+
+  let iH='<thead><tr><th class="L" style="position:sticky;left:0;z-index:10">$</th>';
+  for(let m=0;m<MM;m++)iH+=`<th style="min-width:60px">M${m+1}</th>`;
+  iH+='</tr></thead><tbody><tr><td class="L B" style="background:#fff">Monto</td>';
+  for(let m=0;m<MM;m++){
+    iH+=`<td style="padding:2px"><input class="ij${m>=S.horizon?' dim':''}" type="number" min="0" step="1000" data-i="${m}" value="${S.injections[m]||0}"/></td>`;
+  }
+  const _inj=document.getElementById('tInjI');if(_inj)_inj.innerHTML=iH+'</tr></tbody>';
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pnl').forEach(x=>x.style.display='none');
+  t.classList.add('on');
+  document.getElementById('p-'+t.dataset.p).style.display='block';
+    if(t.dataset.p==='dash'){const d=calc();const ms=Array.from({length:d.N},(_,i)=>i);const lb=ms.map(m=>'M'+(m+1));svgLine('cJ',[{label:'Revenue',data:ms.map(m=>Math.round(d.rv[m].total)),color:'#2E86AB',fill:true},{label:'EBITDA Acum.',data:ms.map(m=>Math.round(d.pl[m].cEB)),color:'#0E5C5C',width:2.5}],lb,180);svgBar('cBar',[{label:'Revenue',data:ms.map(m=>Math.round(d.rv[m].total)),color:'#2E86AB'},{label:'EBITDA',data:ms.map(m=>Math.round(d.pl[m].eb)),color:'#A23B72'}],lb,160);svgLine('cAcc',VT.map(v=>({label:v,data:ms.map(m=>S.accounts[v][m]||0),color:VC[v]})),lb,160,{yFmt:v=>Math.round(v)});}
+}));
+
+// Inputs
+document.addEventListener('input',e=>{
+  const el=e.target,v=+el.value;
+  if(el.id==='hz'){S.horizon=Math.min(48,Math.max(1,v||1));refresh();return;}
+  if(isNaN(v))return;
+  if(el.dataset.k){S[el.dataset.k]=el.dataset.pc?v/100:v;}
+  else if(el.dataset.grp){S[el.dataset.grp][el.dataset.v]=v;}
+  else if(el.dataset.acc!==undefined){S.accounts[el.dataset.acc][+el.dataset.m]=v;}
+  else if(el.dataset.mx){S.mix[el.dataset.mx][+el.dataset.ph]=v/100;}
+  else if(el.dataset.i!==undefined){S.injections[+el.dataset.i]=v;}
+  else return;
+  refresh();
+});
+
+buildSup();
+refresh();
+updateBurden();
+</script>
+</body>
+</html>
